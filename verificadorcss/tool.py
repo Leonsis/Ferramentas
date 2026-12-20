@@ -28,4 +28,4 @@ nomeFile = 'home.css'
 # Salvando o conteúdo combinado em um arquivo CSS
 with open(nomeFile , 'w', encoding='utf-8') as css_file:
     css_file.write(combined_styles)
-print("Estilos combinados foram salvos em 'combined_styles.css'.")
+print(f"Estilos combinados foram salvos em '{nomeFile}'.")

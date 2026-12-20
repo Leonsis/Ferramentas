@@ -11,18 +11,27 @@
 		die();
 	}
 
+	// Adiciona a classe preservando as existentes, sem repetir se ela já estiver presente
+	function adicionarClasse($classes, $nova) {
+		$lista = preg_split('/\s+/', $classes, -1, PREG_SPLIT_NO_EMPTY);
+		if (in_array($nova, $lista, true)) {
+			return $classes;
+		}
+		return trim($classes . ' ' . $nova);
+	}
+
 	// Manipulando o arquivo
 	libxml_use_internal_errors(true); // Ignorar erros de HTML malformado
 	$dom = new DOMDocument();
 	@$dom->loadHTML($content);
 	$xpath = new DOMXpath($dom);
 
-	$sectionsNoSec = $xpath->query('/html/body/section[not(@class="sec")]');    
-	if($sectionsNoSec->length > 0) {
-		foreach ($sectionsNoSec as $sectionNoSec) {
+	$sections = $xpath->query('/html/body/section');
+	if($sections->length > 0) {
+		foreach ($sections as $sectionNoSec) {
 			if($sectionNoSec instanceof DOMElement) {
 				$existingClass = $sectionNoSec->getAttribute('class');
-				$newClass = trim($existingClass . ' sec');
+				$newClass = adicionarClasse($existingClass, 'sec');
 				$sectionNoSec->setAttribute('class', $newClass);
 			} else {
 				echo "Elemento encontrado não é um DOMElement.\n";
@@ -34,7 +43,7 @@
 			foreach($divsNoSec as $divNoSec) {
 				if($divNoSec instanceof DOMElement) {
 					$existingClass = $divNoSec->getAttribute('class');
-					$newClass = trim($existingClass . ' sec');
+					$newClass = adicionarClasse($existingClass, 'sec');
 					$divNoSec->setAttribute('class', $newClass);
 				} else {
 					echo "Elemento encontrado não é um DOMElement.\n";
@@ -51,14 +60,13 @@
     if($divs->length > 0) {
         foreach ($divs as $div) {
 			if ($div instanceof DOMElement) {
-				$text = $div->textContent;
-				$div->nodeValue ='';
-				// Criar o novo elemento x
-				$newElement = $dom->createElement('x', htmlspecialchars($text));
-				//$newElement->setAttribute('class', 'con');
-
-				// Inserir o novo elemento no DOM
-				$div->appendChild($newElement);
+				// Encapsula só os textos diretos, mantendo os demais elementos da div (i, br, button...)
+				foreach (iterator_to_array($div->childNodes) as $child) {
+					if ($child instanceof DOMText && trim($child->nodeValue) !== '') {
+						$newElement = $dom->createElement('x', htmlspecialchars($child->nodeValue));
+						$div->replaceChild($newElement, $child);
+					}
+				}
 			} else {
 				echo "Elemento encontrado não é um DOMElement.\n";
 			}
@@ -89,7 +97,7 @@
 					// Caso contrário, apenas adiciona a classe "con" ao <a>
 					if ($li instanceof DOMElement) {
 						$existingClass = $li->getAttribute('class');
-						$newClass = trim($existingClass . ' con');
+						$newClass = adicionarClasse($existingClass, 'con');
 						$li->setAttribute('class', $newClass);
 					}
 				}
@@ -128,7 +136,7 @@
 				} else {
 					// Adiciona a classe 'con' normalmente
 					$existingClass = $h1->getAttribute('class');
-					$newClass = trim($existingClass . ' con');
+					$newClass = adicionarClasse($existingClass, 'con');
 					$h1->setAttribute('class', $newClass);
 				}
 			} else {
@@ -168,7 +176,7 @@
 				} else {
 					// Adiciona a classe 'con' normalmente
 					$existingClass = $h2->getAttribute('class');
-					$newClass = trim($existingClass . ' con');
+					$newClass = adicionarClasse($existingClass, 'con');
 					$h2->setAttribute('class', $newClass);
 				}
 			} else {
@@ -186,7 +194,7 @@
 				// Obter o valor atual do atributo class
 				$existingClass = $h3->getAttribute('class');
 				// Adicionar a classe 'con', preservando as classes existentes
-				$newClass = trim($existingClass . ' con');
+				$newClass = adicionarClasse($existingClass, 'con');
 				$h3->setAttribute('class', $newClass);
 			} else {
 				echo "Elemento encontrado não é um DOMElement.\n";
@@ -203,7 +211,7 @@
 				// Obter o valor atual do atributo class
 				$existingClass = $h5->getAttribute('class');
 				// Adicionar a classe 'con', preservando as classes existentes
-				$newClass = trim($existingClass . ' con');
+				$newClass = adicionarClasse($existingClass, 'con');
 				$h5->setAttribute('class', $newClass);
 			} else {
 				echo "Elemento encontrado não é um DOMElement.\n";
@@ -220,7 +228,7 @@
 				// Obter o valor atual do atributo class
 				$existingClass = $h6->getAttribute('class');
 				// Adicionar a classe 'con', preservando as classes existentes
-				$newClass = trim($existingClass . ' con');
+				$newClass = adicionarClasse($existingClass, 'con');
 				$h6->setAttribute('class', $newClass);
 			} else {
 				echo "Elemento encontrado não é um DOMElement.\n";
@@ -236,7 +244,7 @@
 				// Obter o valor atual do atributo class
 				$existingClass = $button->getAttribute('class');
 				// Adicionar a classe 'con', preservando as classes existentes
-				$newClass = trim($existingClass . ' con');
+				$newClass = adicionarClasse($existingClass, 'con');
 				$button->setAttribute('class', $newClass);
 			} else {
 				echo "Elemento encontrado não é um DOMElement.\n";
@@ -252,7 +260,7 @@
 				// Obter o valor atual do atributo class
 				$existingClass = $label->getAttribute('class');
 				// Adicionar a classe 'con', preservando as classes existentes
-				$newClass = trim($existingClass . ' con');
+				$newClass = adicionarClasse($existingClass, 'con');
 				$label->setAttribute('class', $newClass);
 			} else {
 				echo "Elemento encontrado não é um DOMElement.\n";
@@ -283,7 +291,7 @@
 					// Caso contrário, apenas adiciona a classe "con" ao <span>
 					if ($span instanceof DOMElement) {
 						$existingClass = $span->getAttribute('class');
-						$newClass = trim($existingClass . ' con');
+						$newClass = adicionarClasse($existingClass, 'con');
 						$span->setAttribute('class', $newClass);
 					}
 				}
@@ -339,7 +347,7 @@
 					// Caso contrário, apenas adiciona a classe "con" ao <p>
 					if ($p instanceof DOMElement) {
 						$existingClass = $p->getAttribute('class');
-						$newClass = trim($existingClass . ' con');
+						$newClass = adicionarClasse($existingClass, 'con');
 						$p->setAttribute('class', $newClass);
 					}
 				}
@@ -354,7 +362,7 @@
 			// Obter o valor atual do atributo class
 			$existingClass = $tag->getAttribute('class');
 			// Adicionar a classe 'con', preservando as classes existentes
-			$newClass = trim($existingClass . ' con');
+			$newClass = adicionarClasse($existingClass, 'con');
 			$tag->setAttribute('class', $newClass);
 		} else {
 			echo "Elemento encontrado não é um DOMElement.\n";

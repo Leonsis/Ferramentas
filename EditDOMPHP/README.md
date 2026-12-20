@@ -26,14 +26,14 @@ Script PHP que prepara um arquivo HTML para ser integrado ao sistema da empresa.
 
 Se o arquivo não existir ou estiver vazio, o script avisa e termina sem alterar nada.
 
-> **Execute apenas uma vez por arquivo.** Uma segunda execução repete as classes (`con con`).
+O script pode ser executado de novo no mesmo arquivo: as classes não são repetidas.
 
 ## Regras aplicadas
 
 ### Classe `sec`
 
 - Vai para cada `<section>` filha direta do `<body>`.
-- Se não houver nenhuma `<section>` a marcar, vai para as `<div>` filhas diretas do `<body>`.
+- Se não houver nenhuma `<section>` nessa posição, vai para as `<div>` filhas diretas do `<body>`.
 
 ### Classe `con`
 
@@ -75,7 +75,7 @@ Depois (espaçamento simplificado):
 ## Cuidados
 
 - **Acentuação:** coloque `<meta charset="utf-8">` como primeira tag do `<head>`, antes do `<title>`. Sem isso, os acentos podem ser corrompidos.
-- **Texto solto em `<div>`:** ao criar a tag `<x>`, o script mantém só o texto. Elementos internos como `<i>`, `<br>`, `<button>` ou `<input>` são perdidos quando a `<div>` começa com texto e não tem outros elementos de conteúdo. Revise o resultado.
+- **Texto solto em `<div>`:** cada trecho de texto direto ganha sua própria tag `<x>`. Em `Olá <b>mundo</b>`, só o `Olá` é marcado; o `<b>` é mantido, mas não recebe `con`.
 - O HTML é regravado pelo `DOMDocument`, que pode corrigir marcação inválida e converter caracteres.
 
 ## Personalização

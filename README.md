@@ -38,7 +38,7 @@ Depois, entre na pasta da ferramenta e siga o README dela.
 ## Cuidados
 
 - **EditDOMPHP** e **Conversor de Extensões** alteram os arquivos originais. Faça uma cópia antes.
-- **ZipDeploy** grava o ZIP dentro da pasta do próprio site, onde ele pode ficar acessível pela web.
+- **ZipDeploy** gera arquivos com código-fonte e senhas dos sites. Mantenha a pasta de destino fora da área pública.
 - **Info Servidor** só deve ser usado em sites seus ou com autorização para testar.
 
 ## Como contribuir

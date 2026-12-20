@@ -8,25 +8,35 @@
     }
 
     function getAbsoluteUrl($src, $baseUrl) {
-        // Se já for uma URL absoluta, retorna como está
-        if (filter_var($src, FILTER_VALIDATE_URL)) {
+        $src = trim($src);
+
+        // Se já tiver protocolo (http:, https:, data:), retorna como está
+        if (preg_match('#^[a-z][a-z0-9+.-]*:#i', $src)) {
             return $src;
         }
 
-        // Pega apenas a parte base do site (sem o arquivo HTML)
         $parsedUrl = parse_url($baseUrl);
-        $base = $parsedUrl['scheme'] . "://" . $parsedUrl['host'];
 
-        // Se houver caminho antes do arquivo HTML, adiciona
-        if (isset($parsedUrl['path'])) {
-            $path = dirname($parsedUrl['path']);
-            if ($path !== "/") {
-                $base .= $path;
-            }
+        // URL sem protocolo (//cdn.site.com/a.png): usa o mesmo da página
+        if (strpos($src, '//') === 0) {
+            return $parsedUrl['scheme'] . ':' . $src;
         }
 
-        // Retorna a URL absoluta
-        return rtrim($base, '/') . '/' . ltrim($src, '/');
+        $raiz = $parsedUrl['scheme'] . "://" . $parsedUrl['host'];
+        if (isset($parsedUrl['port'])) {
+            $raiz .= ':' . $parsedUrl['port'];
+        }
+
+        // Caminho a partir da raiz do site (/img/a.png)
+        if (strpos($src, '/') === 0) {
+            return $raiz . $src;
+        }
+
+        // Caminho relativo à pasta da página (sem o arquivo HTML)
+        $path = $parsedUrl['path'] ?? '/';
+        $pasta = substr($path, 0, strrpos($path, '/') + 1);
+
+        return $raiz . $pasta . $src;
     }
 
     function baixarImagem($url, $destino) {
@@ -37,7 +47,6 @@
         curl_setopt($ch, CURLOPT_USERAGENT, "Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
         $imagem = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
 
         if ($httpCode === 200 && $imagem) {
             file_put_contents($destino, $imagem);

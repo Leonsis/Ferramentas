@@ -51,15 +51,14 @@ Processo concluído.
 
 | Função | Papel |
 |--------|-------|
-| `getAbsoluteUrl($src, $baseUrl)` | Transforma o endereço relativo da imagem em URL absoluta |
+| `getAbsoluteUrl($src, $baseUrl)` | Monta a URL absoluta da imagem (aceita `img/a.png`, `../a.png`, `/img/a.png` e `//cdn.site.com/a.png`) |
 | `baixarImagem($url, $destino)` | Baixa um arquivo com cURL, seguindo redirecionamentos e enviando um User-Agent de navegador |
 | `baixarImagens($url, $destino)` | Lê o HTML, percorre as tags `<img>` e baixa cada imagem |
 
 ## Limitações
 
 - Lê apenas o atributo `src` das tags `<img>`. Não baixa imagens de fundo do CSS, `srcset`, `<picture>` nem imagens carregadas por JavaScript ou *lazy load* (`data-src`).
-- Caminhos que começam com `/` são resolvidos a partir da pasta da página, e não da raiz do site. Em `https://site.com/demo/home.html`, `/img/a.png` vira `https://site.com/demo/img/a.png` e o download pode falhar.
-- URLs sem protocolo (`//cdn.site.com/a.png`) não são resolvidas corretamente.
+- A tag `<base href>` é ignorada ao montar os endereços.
 - Imagens com o mesmo nome em pastas diferentes se sobrescrevem.
 - A verificação do certificado SSL está desativada (`CURLOPT_SSL_VERIFYPEER = false`).
 
@@ -67,7 +66,7 @@ Processo concluído.
 
 | Problema | O que verificar |
 |----------|-----------------|
-| `Falha ao baixar` | Abra a URL exibida no navegador. Se ela estiver errada, veja as limitações de caminho acima |
+| `Falha ao baixar` | Abra a URL exibida no navegador e veja se a imagem existe |
 | Nenhuma imagem baixada | A página pode montar as imagens por JavaScript, ou a URL foi informada sem `https://` |
 | `Permission denied` | Permissão de escrita na pasta do script |
 | `Call to undefined function curl_init()` | Extensão `curl` do PHP não instalada |

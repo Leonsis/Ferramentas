@@ -54,7 +54,6 @@ Os scripts usam nomes de arquivo fixos e devem ser executados dentro da pasta `v
 ## Observações
 
 - Estilos no atributo `style="..."` e arquivos ligados por `<link>` não são extraídos.
-- O `tool.py` termina com a mensagem `Estilos combinados foram salvos em 'combined_styles.css'`, mas o arquivo gerado é o `home.css`.
 - Para usar outros nomes de arquivo, edite `nomeFile` em `tool.py`, `nameFile` em `tool2.py` e os nomes de entrada nas chamadas `open(...)`.
 
 ## Próximos passos
