@@ -1,196 +1,89 @@
 # ZipDeploy
 
-## Descrição
+Script Python que cria um arquivo ZIP para cada site de uma lista de domínios. Serve para backup, migração de servidor ou preparação de deploy.
 
-O **ZipDeploy** é uma ferramenta Python automatizada para criar arquivos ZIP de múltiplos projetos web em grande escala. Ideal para servidores que hospedam diversos domínios e precisam de backup ou deploy automatizado.
+> ⚠️ **O ZIP é salvo dentro da pasta do próprio site.** Se essa pasta for servida pela web, qualquer pessoa pode baixá-lo (ex.: `https://exemplo.com.br/exemplo.zip`), com código-fonte, senhas e configurações. Mova ou apague os arquivos logo depois de gerá-los.
 
-## Funcionalidades
+## Requisitos
 
-- ✅ **Processamento em lote**: Processa automaticamente uma lista predefinida de domínios
-- ✅ **Verificação de existência**: Verifica se cada diretório existe antes de tentar zipar
-- ✅ **Nomenclatura inteligente**: Cria arquivos ZIP com o nome do domínio principal
-- ✅ **Exclusão automática**: Evita incluir o próprio arquivo ZIP no processo
-- ✅ **Logs detalhados**: Fornece feedback completo sobre o processo
-- ✅ **Tratamento de erros**: Captura e reporta erros sem interromper o processamento
+- Python 3.6 ou superior, sem bibliotecas externas
+- Comando `zip`
+- Permissão de leitura e escrita nas pastas dos sites
 
-## Como Funciona
+| Sistema | Instalação do `zip` |
+|---------|---------------------|
+| Ubuntu/Debian | `sudo apt install zip` |
+| Fedora/RHEL | `sudo dnf install zip` |
+| macOS | `brew install zip` |
 
-### Estrutura de Diretórios
+## Como usar
 
-O script assume que todos os projetos estão organizados da seguinte forma:
+1. Em `ZipDeploy.py`, ajuste a lista de domínios. Cada item deve ser igual ao nome da pasta do site:
 
-```
-/var/www/
-├── villasboasempreendimentos.com.br/
-├── extintoreslorenzi.com.br/
-├── ritatrindade.com/
-├── usina61.com.br/
-└── ... (outros domínios)
-```
+   ```python
+   dominios = [
+       "exemplo.com.br",
+       "outrosite.com",
+   ]
+   ```
 
-### Processo de Execução
+2. Se os sites não estiverem em `/var/www`, altere também o caminho base:
 
-1. **Leitura da Lista**: O script carrega uma lista predefinida de domínios
-2. **Verificação**: Para cada domínio, verifica se o diretório existe em `/var/www/`
-3. **Criação do ZIP**: Se o diretório existir, cria um arquivo ZIP contendo todo o conteúdo
-4. **Nomenclatura**: O arquivo ZIP recebe o nome do domínio principal (ex: `villasboasempreendimentos.zip`)
-5. **Logs**: Registra o progresso e qualquer erro encontrado
+   ```python
+   base_path = "/var/www"
+   ```
 
-### Exemplo de Saída
+3. Execute:
 
-```
-[ZIPANDO] villasboasempreendimentos.com.br → villasboasempreendimentos.zip
-[OK] Criado: /var/www/villasboasempreendimentos.com.br/villasboasempreendimentos.zip
+   ```bash
+   cd ZipDeploy
+   python3 ZipDeploy.py
+   ```
 
-[AVISO] Diretório não encontrado: /var/www/dominioinexistente.com.br
-
-[ZIPANDO] extintoreslorenzi.com.br → extintoreslorenzi.zip
-[OK] Criado: /var/www/extintoreslorenzi.com.br/extintoreslorenzi.zip
-```
-
-## Pré-requisitos
-
-- **Python 3.x**
-- **Comando `zip`** instalado no sistema
-- **Permissões de leitura** nos diretórios dos projetos
-- **Permissões de escrita** para criar os arquivos ZIP
-
-### Instalação do zip (se necessário)
-
-**Ubuntu/Debian:**
-```bash
-sudo apt-get install zip
-```
-
-**CentOS/RHEL:**
-```bash
-sudo yum install zip
-```
-
-**macOS:**
-```bash
-brew install zip
-```
-
-## Como Usar
-
-### 1. Configuração
-
-Edite o arquivo `ZipDeploy.py` e ajuste:
-
-- **Lista de domínios**: Modifique a lista `dominios` conforme necessário
-- **Caminho base**: Altere `base_path` se seus projetos estiverem em outro local
-
-### 2. Execução
-
-```bash
-cd ZipDeploy
-python3 ZipDeploy.py
-```
-
-### 3. Execução com Logs Detalhados
+Para também salvar o log em arquivo:
 
 ```bash
 python3 ZipDeploy.py 2>&1 | tee zipdeploy.log
 ```
 
-## Personalização
+## Resultado
 
-### Adicionar Novos Domínios
+Para cada domínio, o script compacta todo o conteúdo da pasta, exceto o próprio ZIP. O nome do arquivo é a parte do domínio antes do primeiro ponto:
 
-Edite a lista `dominios` no arquivo:
-
-```python
-dominios = [
-    "meudominio.com.br",
-    "outrodominio.com",
-    # ... outros domínios
-]
+```
+/var/www/exemplo.com.br/exemplo.zip
+/var/www/loja.exemplo.com.br/loja.zip
 ```
 
-### Alterar Caminho Base
+### Mensagens
 
-```python
-base_path = "/caminho/para/seus/projetos"
-```
+A saída do comando `zip`, com a lista de arquivos, aparece junto com estas mensagens:
 
-### Modificar Nomenclatura dos ZIPs
+| Mensagem | Significado |
+|----------|-------------|
+| `[ZIPANDO]` | Começou a processar o domínio |
+| `[OK]` | ZIP criado |
+| `[AVISO]` | Pasta não encontrada; passa para o próximo |
+| `[ERRO]` | O comando `zip` falhou; passa para o próximo |
 
-Para alterar como os arquivos ZIP são nomeados, modifique a linha:
+## Execução automática (cron)
 
-```python
-zip_name = dominio.split(".")[0] + ".zip"
-```
-
-## Casos de Uso
-
-### Backup Automatizado
-- Execute periodicamente via cron para criar backups
-- Útil para servidores com muitos domínios
-
-### Deploy Preparatório
-- Crie arquivos ZIP antes de fazer deploy
-- Facilita a transferência de arquivos
-
-### Migração de Servidores
-- Prepare todos os projetos para transferência
-- Mantenha a estrutura organizada
-
-## Exemplo de Cron Job
-
-Para executar automaticamente todos os dias às 2h da manhã:
+Todos os dias às 2h:
 
 ```bash
 0 2 * * * cd /caminho/para/ZipDeploy && python3 ZipDeploy.py >> /var/log/zipdeploy.log 2>&1
 ```
 
-## Tratamento de Erros
-
-O script inclui tratamento robusto de erros:
-
-- **Diretórios inexistentes**: Apenas registra aviso e continua
-- **Permissões insuficientes**: Captura e reporta o erro
-- **Falhas no comando zip**: Registra erro específico
-- **Processo não interrompido**: Continua com os próximos domínios
-
-## Logs e Monitoramento
-
-### Tipos de Mensagens
-
-- `[ZIPANDO]`: Início do processo para um domínio
-- `[OK]`: Sucesso na criação do ZIP
-- `[AVISO]`: Diretório não encontrado
-- `[ERRO]`: Falha no processo de zipagem
-
-### Monitoramento
-
-```bash
-# Verificar logs em tempo real
-tail -f zipdeploy.log
-
-# Contar sucessos
-grep "\[OK\]" zipdeploy.log | wc -l
-
-# Verificar erros
-grep "\[ERRO\]" zipdeploy.log
-```
+Antes de agendar, garanta que os ZIPs não fiquem acessíveis pela web.
 
 ## Limitações
 
-- Requer que o comando `zip` esteja disponível no sistema
-- Processa apenas diretórios existentes
-- Não faz compressão diferencial
-- Não inclui opções de criptografia
-
-## Contribuição
-
-Para melhorar o projeto:
-
-1. Adicione novas funcionalidades
-2. Implemente compressão diferencial
-3. Adicione suporte a outros formatos
-4. Crie interface web para gerenciamento
+- **Arquivos apagados continuam no ZIP:** se o ZIP já existir, ele é atualizado, e não recriado. Para um backup fiel, apague o ZIP antigo antes de executar.
+- **Sem histórico:** cada site tem um único ZIP, sem data no nome.
+- **Bancos de dados não são incluídos**, apenas os arquivos da pasta.
+- Se o comando `zip` não estiver instalado, o script para com `FileNotFoundError` no primeiro site encontrado.
+- Os arquivos não são criptografados.
 
 ## Licença
 
-Este projeto é de uso livre para fins comerciais e pessoais. 
+Uso livre para fins comerciais e pessoais.

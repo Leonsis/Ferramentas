@@ -1,75 +1,78 @@
-# Baixador de Imagens de uma Página Web
+# Baixador de Imagens
 
-Este script PHP permite baixar automaticamente todas as imagens presentes em uma página web específica. Ele analisa o HTML da página, identifica as imagens e salva os arquivos localmente.
+Script PHP que baixa as imagens de uma página web. Ele pede a URL no terminal, procura as tags `<img>` no HTML e salva os arquivos na pasta `imagens`.
 
-## 🚀 Funcionalidades
-- Obtém todas as imagens de uma página web fornecida.
-- Converte URLs relativas em absolutas corretamente.
-- Usa cURL para baixar imagens, garantindo maior compatibilidade.
-- Adiciona um **User-Agent** para evitar bloqueios por servidores.
+## Requisitos
 
-## 🛠️ Requisitos
-Para executar este script, você precisa de:
-- PHP 7.4 ou superior
-- Extensão **cURL** ativada no PHP
+- PHP 7.4 ou superior, com as extensões `curl` e `dom`
+- `allow_url_fopen` ativado no `php.ini` (usado para ler o HTML da página)
 
-## 📥 Instalação
-1. **Clone ou baixe o script**:
-   ```sh
-   git clone https://github.com/seu-repositorio/baixador-imagens.git
-   cd baixador-imagens
-   ```
-   Ou apenas baixe o arquivo PHP e coloque-o em um diretório acessível.
+Para conferir as extensões:
 
-2. **Verifique se o cURL está ativado** no seu PHP:
-   ```sh
-   php -m | grep curl
-   ```
-   Se não estiver ativado, edite o `php.ini` e descomente a linha:
-   ```ini
-   extension=curl
+```bash
+php -m | grep -iE 'curl|dom'
+```
+
+No Ubuntu/Debian:
+
+```bash
+sudo apt install php-cli php-curl php-xml
+```
+
+## Como usar
+
+1. Entre na pasta e execute o script:
+
+   ```bash
+   cd copia_img
+   php copia_img.php
    ```
 
-## 🏃‍♂️ Como Usar
-1. **Edite o arquivo PHP** e altere a variável `$siteUrl` para a URL da página que contém as imagens:
-   ```php
-   $siteUrl = "https://html.themeholy.com/realar/demo/home-2-op.html";
+2. Informe a URL completa, com `http://` ou `https://`:
+
+   ```
+   Informe a URL do site do qual você deseja baixar as imagens: https://www.exemplo.com.br/index.html
    ```
 
-2. **Execute o script** no terminal:
-   ```sh
-   php baixar_imagens.php
-   ```
+As imagens são salvas em `copia_img/imagens`. A pasta é criada automaticamente se não existir.
 
-3. As imagens serão salvas na pasta `imagens` dentro do mesmo diretório do script.
+> O repositório já traz imagens de um uso anterior nessa pasta. Esvazie-a antes de baixar outro site, para não misturar os arquivos.
 
-## 🔧 Estrutura do Código
-### 1️⃣ Função `getAbsoluteUrl($src, $baseUrl)`
-Corrige URLs relativas, garantindo que todas as imagens sejam baixadas corretamente.
+### Exemplo de saída
 
-### 2️⃣ Função `baixarImagem($url, $destino)`
-Baixa a imagem usando **cURL**, adicionando um User-Agent para evitar bloqueios.
-
-### 3️⃣ Função `baixarImagens($url, $destino)`
-Percorre todas as tags `<img>` do HTML, extrai os links das imagens e chama a função `baixarImagem()` para salvar os arquivos.
-
-## 🔥 Exemplo de Saída
-```sh
+```
 Imagem baixada: logo.png
 Imagem baixada: banner.jpg
-Falha ao baixar: https://exemplo.com/icone.svg
+Falha ao baixar: https://www.exemplo.com.br/icone.svg
 Processo concluído.
 ```
 
-## 🛠️ Possíveis Erros e Soluções
-| Erro | Solução |
-|------|---------|
-| `Falha ao baixar` | Verifique se a URL da imagem está acessível no navegador. |
-| `Permission denied` | Certifique-se de que o diretório de destino tem permissão de escrita. |
-| `cURL error 60: SSL certificate problem` | Adicione `curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);` no código. |
+## Como funciona
 
-## 📜 Licença
-Este projeto está sob a licença MIT. Sinta-se à vontade para modificar e distribuir.
+| Função | Papel |
+|--------|-------|
+| `getAbsoluteUrl($src, $baseUrl)` | Transforma o endereço relativo da imagem em URL absoluta |
+| `baixarImagem($url, $destino)` | Baixa um arquivo com cURL, seguindo redirecionamentos e enviando um User-Agent de navegador |
+| `baixarImagens($url, $destino)` | Lê o HTML, percorre as tags `<img>` e baixa cada imagem |
 
-## 🤝 Contribuições
-Se quiser melhorar o script, faça um **fork** e envie um **pull request**! 😊
+## Limitações
+
+- Lê apenas o atributo `src` das tags `<img>`. Não baixa imagens de fundo do CSS, `srcset`, `<picture>` nem imagens carregadas por JavaScript ou *lazy load* (`data-src`).
+- Caminhos que começam com `/` são resolvidos a partir da pasta da página, e não da raiz do site. Em `https://site.com/demo/home.html`, `/img/a.png` vira `https://site.com/demo/img/a.png` e o download pode falhar.
+- URLs sem protocolo (`//cdn.site.com/a.png`) não são resolvidas corretamente.
+- Imagens com o mesmo nome em pastas diferentes se sobrescrevem.
+- A verificação do certificado SSL está desativada (`CURLOPT_SSL_VERIFYPEER = false`).
+
+## Problemas comuns
+
+| Problema | O que verificar |
+|----------|-----------------|
+| `Falha ao baixar` | Abra a URL exibida no navegador. Se ela estiver errada, veja as limitações de caminho acima |
+| Nenhuma imagem baixada | A página pode montar as imagens por JavaScript, ou a URL foi informada sem `https://` |
+| `Permission denied` | Permissão de escrita na pasta do script |
+| `Call to undefined function curl_init()` | Extensão `curl` do PHP não instalada |
+| `Class "DOMDocument" not found` | Extensão `dom` não instalada (pacote `php-xml`) |
+
+## Licença
+
+MIT.

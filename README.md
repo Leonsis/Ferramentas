@@ -1,72 +1,46 @@
 # Ferramentas
 
-Este repositório reúne diversos sistemas e ferramentas que auxiliam na otimização do meu dia a dia no trabalho. Cada projeto foi desenvolvido para automatizar tarefas repetitivas e melhorar a eficiência do fluxo de trabalho, facilitando a manutenção e organização dos códigos.
+Scripts que uso no dia a dia de trabalho para automatizar tarefas repetitivas de desenvolvimento e manutenção de sites. Cada pasta é uma ferramenta independente, com README próprio.
 
----
+## Ferramentas
 
-## Projetos Incluídos
+| Ferramenta | Linguagem | O que faz |
+|------------|-----------|-----------|
+| [Baixador de Imagens](copia_img/README.md) | PHP | Baixa as imagens das tags `<img>` de uma página web |
+| [EditDOMPHP](EditDOMPHP/README.md) | PHP | Adiciona as classes `sec` e `con` aos elementos de um arquivo HTML |
+| [VerificadorCSS](verificadorcss/README.md) | Python | Junta em um único arquivo o CSS das tags `<style>` e de um CSS externo |
+| [Conversor de Extensões](conversor-de-extenção/README.md) | Python | Troca a extensão de vários arquivos de uma vez |
+| [Verificador de Domínios](verificador_dominios/README.md) | Python | Lista os domínios hospedados em um diretório e o IP de cada um |
+| [ZipDeploy](ZipDeploy/README.md) | Python | Cria um arquivo ZIP para cada site de uma lista de domínios |
+| [Info Servidor](Info_server/readme.md) | Bash | Coleta informações públicas de um site e aponta problemas de configuração e segurança |
 
-### 1. Baixador de Imagens
+## Como começar
 
-Um script PHP desenvolvido para baixar automaticamente todas as imagens de uma página web.  
-**Principais funcionalidades:**
-- Extrai as tags `<img>` do HTML de uma página e converte URLs relativas em absolutas.
-- Utiliza cURL para baixar as imagens, adicionando um User-Agent para evitar bloqueios por parte do servidor.
-- Salva as imagens em um diretório local, facilitando a organização dos arquivos.
+```bash
+git clone https://github.com/Leonsis/Ferramentas.git
+cd Ferramentas
+```
 
----
+Depois, entre na pasta da ferramenta e siga o README dela.
 
-### 2. Manipulador de HTML (Classes "sec" e "con")
+### Requisitos por ferramenta
 
-Este script PHP manipula um arquivo HTML, adicionando classes específicas aos elementos, como "sec" e "con", com o intuito de padronizar a estrutura para integração com o sistema da empresa.  
-**Principais funcionalidades:**
-- Verifica se o arquivo HTML existe e possui conteúdo.
-- Utiliza DOMDocument e DOMXPath para navegar e modificar a estrutura HTML.
-- Adiciona classes a elementos `<section>`, `<div>`, `<p>`, `<h1-h6>`, `<a>`, entre outros.
-- Encapsula textos em tags customizadas para manter a consistência do código.
+| Ferramenta | Requisitos |
+|------------|------------|
+| Baixador de Imagens | PHP com as extensões `curl` e `dom` |
+| EditDOMPHP | PHP com a extensão `dom` |
+| VerificadorCSS | Python 3 e `beautifulsoup4` |
+| Conversor de Extensões | Python 3.6+ |
+| Verificador de Domínios | Python 3.6+ |
+| ZipDeploy | Python 3.6+ e o comando `zip` |
+| Info Servidor | Bash, `curl`, `dig`, `openssl` e `python3` |
 
----
+## Cuidados
 
-### 3. VerificadorCSS
+- **EditDOMPHP** e **Conversor de Extensões** alteram os arquivos originais. Faça uma cópia antes.
+- **ZipDeploy** grava o ZIP dentro da pasta do próprio site, onde ele pode ficar acessível pela web.
+- **Info Servidor** só deve ser usado em sites seus ou com autorização para testar.
 
-Um sistema em Python que extrai e combina os estilos CSS de arquivos HTML e CSS externos, permitindo identificar e remover estilos duplicados para manter o código mais limpo.  
-**Principais funcionalidades:**
-- **Extração de CSS Inline:** Lê o arquivo HTML (index.html) e extrai os estilos contidos nas tags `<style>`, salvando-os em um arquivo (por padrão, `home.css`).
-- **Combinação de CSS Externo:** Lê um arquivo CSS externo (style.css) e une seu conteúdo ao CSS extraído.
-- **Futuras Melhorias:** Planeja implementar uma análise que identifique e liste estilos duplicados, facilitando a remoção e a otimização do código.
+## Como contribuir
 
-
----
-
-### 4. Verificador de Domínios
-
-Um sistema em Python que verifica automaticamente os domínios presentes em um diretório local, validando o nome e tentando resolver o endereço IP de cada domínio.
-**Principais funcionalidades:**
-- Lista todos os subdiretórios de um caminho especificado (por padrão `/var/www`), considerando cada um como um domínio.
-- Verifica se o nome do subdiretório é um domínio válido.
-- Tenta resolver o IP de cada domínio usando DNS.
-- Exibe uma lista com o domínio e seu respectivo IP, ou uma mensagem de erro caso não seja possível resolver.
-
----
-
-### 5. ZipDeploy
-
-Uma ferramenta Python automatizada para criar arquivos ZIP de múltiplos projetos web em grande escala, ideal para servidores que hospedam diversos domínios e precisam de backup ou deploy automatizado.
-**Principais funcionalidades:**
-- **Processamento em lote**: Processa automaticamente uma lista predefinida de domínios
-- **Verificação de existência**: Verifica se cada diretório existe antes de tentar zipar
-- **Nomenclatura inteligente**: Cria arquivos ZIP com o nome do domínio principal
-- **Exclusão automática**: Evita incluir o próprio arquivo ZIP no processo
-- **Logs detalhados**: Fornece feedback completo sobre o processo
-- **Tratamento de erros**: Captura e reporta erros sem interromper o processamento
-- **Automação via cron**: Permite execução programada para backups automáticos
-
----
-
-Este repositório foi criado para centralizar todas as ferramentas que contribuem para a otimização dos processos de desenvolvimento e manutenção dos projetos, poupando tempo e garantindo maior consistência no trabalho diário.
-
-Contribuições, sugestões e melhorias são sempre bem-vindas!
-
----
-
-> Para mais informações sobre cada projeto, consulte os respectivos READMEs contidos em cada pasta ou arquivo do projeto.
+O padrão de branches e commits está em [Fluxo de Trabalho do Projeto](fluxo-de-trabalho-do-projeto.md). Em resumo: crie uma branch a partir da `main` (`add-`, `change-` ou `fix-`) e não faça merge na `main` diretamente.

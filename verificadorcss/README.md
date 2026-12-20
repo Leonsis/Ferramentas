@@ -1,104 +1,64 @@
 # VerificadorCSS
 
-VerificadorCSS é um pequeno sistema criado para ajudar desenvolvedores a otimizar seus estilos CSS, identificando e eliminando códigos repetidos. O sistema consiste em duas partes:
+Dois scripts Python que reúnem em um único arquivo (`home.css`) o CSS espalhado em uma página: primeiro o das tags `<style>`, depois o de um arquivo externo.
 
-1. **Extração e Combinação de CSS**  
-   Um script Python (tool.py) lê um arquivo HTML e extrai todo o CSS que estiver dentro de tags `<style>`. Esse CSS é combinado e salvo em um arquivo (por padrão, `home.css`).
-
-2. **Unificação e Verificação de Duplicidades**  
-   Outro script Python (tool2.py) lê um arquivo CSS externo (por exemplo, `style.css`) e o une com o CSS extraído (armazenado em `home.css`). Em uma versão futura, esse script poderá ser estendido para identificar e listar os estilos duplicados, auxiliando o desenvolvedor a remover o código repetido e deixar o arquivo CSS mais limpo e organizado.
-
----
-
-## Funcionalidades
-
-- **Extração de CSS Inline:**  
-  O script tool.py percorre o arquivo HTML (index.html), localiza todas as tags `<style>` e junta os conteúdos encontrados.
-
-- **Combinação de CSS Externo:**  
-  O script tool2.py lê o conteúdo de um arquivo CSS externo (style.css) e adiciona ao arquivo de CSS combinado (home.css).
-
-- **Otimização de Estilos (Planejado):**  
-  A ideia é que, em uma futura versão, o sistema analise o CSS combinado para identificar regras de estilos duplicadas, permitindo que o desenvolvedor remova as repetições e otimize o código.
-
----
+> A identificação de estilos duplicados, objetivo final do projeto, **ainda não foi implementada**. Por enquanto, os scripts apenas juntam o CSS.
 
 ## Requisitos
 
-- Python 3.x instalado no ambiente.
-- Biblioteca [BeautifulSoup](https://www.crummy.com/software/BeautifulSoup/bs4/doc/) (bs4). Para instalar, utilize:
-  ```sh
-  pip install beautifulsoup4
-  ```
-- Arquivos de entrada:
-  - `index.html`: arquivo HTML que contém o CSS inline.
-  - `style.css`: arquivo CSS com estilos externos.
-  
-Os arquivos resultantes serão gravados (por padrão) em `home.css`.
+- Python 3
+- [Beautiful Soup](https://www.crummy.com/software/BeautifulSoup/bs4/doc/)
 
----
+```bash
+pip install beautifulsoup4
+```
 
-## Como Utilizar
+Se o sistema bloquear o `pip` (erro `externally-managed-environment`, comum no Ubuntu e Debian), instale com `sudo apt install python3-bs4`.
 
-1. **Preparação dos Arquivos:**
+## Como usar
 
-   Certifique-se de que os arquivos `index.html` e `style.css` estejam no mesmo diretório dos scripts.
+Os scripts usam nomes de arquivo fixos e devem ser executados dentro da pasta `verificadorcss`.
 
-2. **Extraindo CSS Inline (tool.py):**
+1. Coloque na pasta os arquivos de entrada, substituindo os de exemplo:
+   - `index.html`: página com as tags `<style>`
+   - `style.css`: CSS externo
 
-   Execute o script para extrair o CSS contido nas tags `<style>` do HTML:
-   ```sh
-   python tool.py
+2. Extraia o CSS das tags `<style>`:
+
+   ```bash
+   python3 tool.py
    ```
-   O script irá ler o arquivo `index.html`, combinar os conteúdos das tags `<style>` e salvar o resultado em `home.css`.
 
-3. **Combinando com CSS Externo (tool2.py):**
+   O `home.css` é **recriado** a cada execução.
 
-   Para unir o CSS extraído com o CSS externo:
-   ```sh
-   python tool2.py
+3. Acrescente o CSS externo:
+
+   ```bash
+   python3 tool2.py
    ```
-   Esse script lerá o conteúdo do `style.css` e o adicionará ao final de `home.css`. Ao final, ele exibirá no terminal os conteúdos:
-   - Do arquivo `style.css`
-   - Do conteúdo original de `home.css`
-   - Do conteúdo atualizado de `home.css`
 
-4. **Análise e Remoção de Duplicidades (Funcionalidade Futura):**
+   O conteúdo de `style.css` é adicionado ao **final** do `home.css`. O terminal mostra o `style.css` e o `home.css` antes e depois.
 
-   O próximo passo planejado é a implementação de uma análise para identificar estilos duplicados no CSS combinado. Isso permitirá que o desenvolvedor remova trechos repetitivos e mantenha o código mais limpo e eficiente.
+> Execute na ordem e uma vez cada. Rodar o `tool2.py` de novo acrescenta o `style.css` outra vez. Para recomeçar, execute o `tool.py`.
 
----
+## Arquivos
 
-## Estrutura do Sistema
+| Arquivo | Descrição |
+|---------|-----------|
+| `tool.py` | Extrai o CSS das tags `<style>` do `index.html` para o `home.css` |
+| `tool2.py` | Acrescenta o `style.css` ao final do `home.css` |
+| `index.html` | Entrada: página HTML (exemplo incluído) |
+| `style.css` | Entrada: CSS externo (exemplo incluído) |
+| `home.css` | Saída: CSS combinado |
 
-- **tool.py**  
-  Responsável por extrair e combinar os estilos CSS inline presentes no arquivo HTML.
-  
-- **tool2.py**  
-  Responsável por ler o arquivo CSS externo e anexar seu conteúdo ao CSS extraído. Também exibe os conteúdos antes e depois da união.
+## Observações
 
-- **index.html**  
-  Arquivo HTML de entrada que pode conter estilos inline a serem extraídos.
+- Estilos no atributo `style="..."` e arquivos ligados por `<link>` não são extraídos.
+- O `tool.py` termina com a mensagem `Estilos combinados foram salvos em 'combined_styles.css'`, mas o arquivo gerado é o `home.css`.
+- Para usar outros nomes de arquivo, edite `nomeFile` em `tool.py`, `nameFile` em `tool2.py` e os nomes de entrada nas chamadas `open(...)`.
 
-- **style.css**  
-  Arquivo CSS de entrada que contém os estilos externos a serem combinados com o CSS extraído.
+## Próximos passos
 
-- **home.css**  
-  Arquivo resultante contendo todos os estilos combinados.
-
----
-
-## Possíveis Melhorias
-
-- **Verificação de Estilos Repetidos:**  
-  Implementar uma funcionalidade para identificar e listar os estilos duplicados no arquivo CSS combinado, facilitando a limpeza do código.
-
-- **Interface de Usuário:**  
-  Desenvolver uma interface gráfica ou uma ferramenta web para facilitar a visualização e remoção de duplicidades.
-
-- **Configurações Personalizadas:**  
-  Permitir a configuração de nomes de arquivos e parâmetros de processamento via um arquivo de configuração.
-
----
-
-VerificadorCSS foi criado para simplificar o processo de otimização de CSS, permitindo que desenvolvedores mantenham seus projetos organizados e eficientes. Contribuições e sugestões para melhorias são bem-vindas!
+- Identificar e listar regras duplicadas no CSS combinado
+- Receber os nomes dos arquivos por parâmetro
+- Criar uma interface para visualizar e remover as duplicidades
