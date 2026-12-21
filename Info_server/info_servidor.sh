@@ -360,7 +360,10 @@ for p in login admin administrator painel dashboard wp-login.php wp-admin/ user/
 for p in .git/HEAD .git/config .env .env.local .env.production .htaccess .htpasswd .DS_Store \
          config.php.bak wp-config.php.bak backup.zip backup.sql dump.sql database.sql site.zip www.zip \
          phpinfo.php info.php server-status server-info composer.json package.json .vscode/sftp.json \
-         web.config error_log debug.log wp-content/debug.log xmlrpc.php; do
+         web.config error_log debug.log wp-content/debug.log xmlrpc.php \
+         Dockerfile Dockerfilecopy docker-compose.yml docker-compose.yaml composer.lock composer.phar \
+         package-lock.json yarn.lock .gitignore .gitlab-ci.yml .dockerignore vendor/autoload.php \
+         vendor/composer/installed.json infra/.env; do
   testa "$p" alto
 done
 
