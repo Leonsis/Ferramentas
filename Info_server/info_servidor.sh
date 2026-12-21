@@ -41,8 +41,17 @@ fi
 URL="$1"
 [[ "$URL" =~ ^https?:// ]] || URL="https://$URL"
 URL="${URL%/}"
-HOST=$(echo "$URL" | sed -E 's#^https?://##; s#[/:].*$##')
-BASE="https://$HOST"
+ESQUEMA="${URL%%://*}"
+RESTO="${URL#*://}"
+HOSTPORTA="${RESTO%%/*}"
+HOST="${HOSTPORTA%%:*}"
+if [[ "$HOSTPORTA" == *:* ]]; then
+  PORTA="${HOSTPORTA##*:}"
+else
+  [ "$ESQUEMA" = "https" ] && PORTA=443 || PORTA=80
+fi
+BASE="$ESQUEMA://$HOSTPORTA"          # esquema e porta da URL informada são respeitados
+MAX_PREFIXOS="${MAX_PREFIXOS:-10}"   # diretórios de assets testados na seção 8
 DOMINIO=$(echo "$HOST" | sed -E 's/^www\.//')
 UA="Mozilla/5.0 (X11; Linux x86_64) info_servidor/1.0"
 TIMEOUT=10
@@ -51,7 +60,7 @@ for cmd in curl dig openssl python3; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "${R}Falta o comando '$cmd'.${N} Instale com: sudo apt install curl dnsutils openssl python3"; exit 1; }
 done
 
-echo "${W}Alvo:${N} $URL   ${W}Host:${N} $HOST   ${W}Domínio:${N} $DOMINIO"
+echo "${W}Alvo:${N} $URL   ${W}Host:${N} $HOST   ${W}Porta:${N} $PORTA   ${W}Domínio:${N} $DOMINIO"
 echo "${W}Data:${N} $(date '+%d/%m/%Y %H:%M:%S')"
 
 # ---------- wrappers com limite de tempo (evitam travar) ----------
@@ -166,8 +175,9 @@ echo "$TODOS_HEADERS" | grep -iE "^(HTTP/|location:)" | sed 's/^/    /'
 STATUS=$(echo "$HEADERS" | head -1)
 info "Status final: $STATUS"
 
-# HTTP -> HTTPS
-HTTP_LOC=$(curl -s --max-time $TIMEOUT -A "$UA" -o /dev/null -w "%{http_code} %{redirect_url}" "http://$HOST/")
+# HTTP -> HTTPS (se a URL já é http, testa ela mesma, com a porta informada)
+if [ "$ESQUEMA" = "http" ]; then URL_HTTP="$BASE/"; else URL_HTTP="http://$HOST/"; fi
+HTTP_LOC=$(curl -s --max-time $TIMEOUT -A "$UA" -o /dev/null -w "%{http_code} %{redirect_url}" "$URL_HTTP")
 if [[ "$HTTP_LOC" =~ ^30[1278]\ https:// ]]; then
   ok "HTTP redireciona para HTTPS ($HTTP_LOC)"
 else
@@ -256,30 +266,34 @@ fi
 # =============================================================================
 secao "5. Certificado SSL/TLS"
 # =============================================================================
-CERT=$(echo | timeout 10 openssl s_client -connect "$HOST:443" -servername "$HOST" 2>/dev/null | openssl x509 -noout -subject -issuer -enddate 2>/dev/null)
-if [ -n "$CERT" ]; then
-  echo "$CERT" | sed 's/^/    /'
-  FIM=$(echo "$CERT" | grep notAfter | cut -d= -f2)
-  if [ -n "$FIM" ]; then
-    DIAS=$(( ( $(date -d "$FIM" +%s) - $(date +%s) ) / 86400 ))
-    if   [ $DIAS -lt 0 ];  then bad  "Certificado EXPIRADO há $(( -DIAS )) dias"
-    elif [ $DIAS -lt 15 ]; then warn "Certificado expira em $DIAS dias"
-    else ok "Certificado válido por mais $DIAS dias"; fi
-  fi
+if [ "$ESQUEMA" = "http" ]; then
+  warn "URL informada em HTTP: testes de certificado/TLS ignorados"
 else
-  warn "Não foi possível ler o certificado"
-fi
-
-for v in 1.0 1.1 1.2 1.3; do
-  progresso "testando TLS $v"
-  if curl -sk -o /dev/null --max-time 8 --tlsv$v --tls-max $v "$BASE/" 2>/dev/null; then
-    limpa_progresso
-    case $v in 1.0|1.1) bad "TLS $v aceito (versão antiga, deveria estar desativada)";; *) ok "TLS $v aceito";; esac
+  CERT=$(echo | timeout 10 openssl s_client -connect "$HOST:$PORTA" -servername "$HOST" 2>/dev/null | openssl x509 -noout -subject -issuer -enddate 2>/dev/null)
+  if [ -n "$CERT" ]; then
+    echo "$CERT" | sed 's/^/    /'
+    FIM=$(echo "$CERT" | grep notAfter | cut -d= -f2)
+    if [ -n "$FIM" ]; then
+      DIAS=$(( ( $(date -d "$FIM" +%s) - $(date +%s) ) / 86400 ))
+      if   [ $DIAS -lt 0 ];  then bad  "Certificado EXPIRADO há $(( -DIAS )) dias"
+      elif [ $DIAS -lt 15 ]; then warn "Certificado expira em $DIAS dias"
+      else ok "Certificado válido por mais $DIAS dias"; fi
+    fi
   else
-    limpa_progresso
-    case $v in 1.0|1.1) ok "TLS $v recusado (ou não suportado pelo seu OpenSSL local)";; *) info "TLS $v não aceito";; esac
+    warn "Não foi possível ler o certificado"
   fi
-done
+
+  for v in 1.0 1.1 1.2 1.3; do
+    progresso "testando TLS $v"
+    if curl -sk -o /dev/null --max-time 8 --tlsv$v --tls-max $v "$BASE/" 2>/dev/null; then
+      limpa_progresso
+      case $v in 1.0|1.1) bad "TLS $v aceito (versão antiga, deveria estar desativada)";; *) ok "TLS $v aceito";; esac
+    else
+      limpa_progresso
+      case $v in 1.0|1.1) ok "TLS $v recusado (ou não suportado pelo seu OpenSSL local)";; *) info "TLS $v não aceito";; esac
+    fi
+  done
+fi
 
 # =============================================================================
 secao "6. IP real (origem) exposto?"
@@ -314,7 +328,7 @@ else
       ip="${c%%|*}"; origem="${c#*|}"
       info "IP fora da Cloudflare: $ip  (de $origem)"
       progresso "testando se $ip responde ao site"
-      R_HDR=$(curl -sk -o /dev/null -D - --max-time 8 --resolve "$HOST:443:$ip" "https://$HOST/" 2>/dev/null | tr -d '\r')
+      R_HDR=$(curl -sk -o /dev/null -D - --max-time 8 --resolve "$HOST:$PORTA:$ip" "$BASE/" 2>/dev/null | tr -d '\r')
       R_ST=$(echo "$R_HDR" | head -1 | awk '{print $2}')
       R_SV=$(echo "$R_HDR" | grep -i '^server:' | head -1 | cut -d' ' -f2-)
       limpa_progresso
@@ -332,21 +346,43 @@ fi
 # =============================================================================
 secao "7. Arquivos e caminhos públicos"
 # =============================================================================
-# linha de base para detectar "soft 404" (páginas inexistentes que retornam 200)
-ALEAT="nao-existe-$RANDOM$RANDOM"
-BASE_RESP=$(curl -sk -o /dev/null --max-time $TIMEOUT -A "$UA" -w "%{http_code} %{size_download}" "$BASE/$ALEAT")
-info "Página inexistente responde: HTTP ${BASE_RESP% *} (${BASE_RESP#* } bytes) — usado como referência"
+# referência de "página inexistente" (código e tamanho), para detectar soft 404
+linha_base() {   # $1 = prefixo (ex.: "template/"), $2 = extensão (ex.: ".php")
+  curl -sk -o /dev/null --max-time $TIMEOUT -A "$UA" -w "%{http_code} %{size_download}" \
+       "$BASE/${1}nao-existe-$RANDOM$RANDOM$2"
+}
+# mesmo código da referência = inexistente; num soft 404 (200) tolera variação
+# de tamanho (páginas de erro costumam repetir o caminho pedido)
+igual_base() {   # $1 = resposta, $2 = referência
+  local c="${1% *}" t="${1#* }" bc="${2% *}" bt="${2#* }" d
+  [ "$c" != "$bc" ] && return 1
+  [ "$bc" != 200 ] && return 0
+  d=$(( t > bt ? t - bt : bt - t ))
+  [ "$d" -le $(( bt / 10 + 64 )) ]
+}
 
+REF_OUTROS=$(linha_base "" "")
+REF_PHP=$(linha_base "" ".php")
+info "Página inexistente responde: HTTP ${REF_OUTROS% *} (${REF_OUTROS#* } bytes) — usado como referência"
+
+declare -A TESTADOS   # evita testar o mesmo caminho duas vezes
 testa() {
-  local caminho="$1" nivel="$2" r cod tam
+  local caminho="$1" nivel="$2" ref r cod tam
+  [ -n "${TESTADOS[$caminho]:-}" ] && return
+  TESTADOS[$caminho]=1
+  if [[ "$caminho" == *.php ]]; then ref="$REF_PHP"; else ref="$REF_OUTROS"; fi
   progresso "testando /$caminho"
   r=$(curl -sk -o /dev/null --max-time $TIMEOUT -A "$UA" -w "%{http_code} %{size_download}" "$BASE/$caminho")
   cod="${r% *}"; tam="${r#* }"
   limpa_progresso
-  if [ "$r" = "$BASE_RESP" ]; then return; fi          # igual à página inexistente
+  igual_base "$r" "$ref" && return                     # igual à página inexistente
   case "$cod" in
-    200) if [ "$nivel" = "alto" ]; then bad "/$caminho  → HTTP 200 ($tam bytes) ACESSÍVEL";
-         else info "/$caminho  → HTTP 200 ($tam bytes)"; fi ;;
+    200) case "$nivel" in
+           alto)  bad  "/$caminho  → HTTP 200 ($tam bytes) ACESSÍVEL";;
+           medio) warn "/$caminho  → HTTP 200 ($tam bytes) exposto";;
+           *)     info "/$caminho  → HTTP 200 ($tam bytes)";;
+         esac ;;
+    500) [[ "$caminho" == *.php ]] && warn "/$caminho  → HTTP 500 (o arquivo existe e o PHP é executado)";;
     401|403) info "/$caminho  → HTTP $cod (existe, mas bloqueado)";;
     301|302|307|308) info "/$caminho  → HTTP $cod (redireciona)";;
   esac
@@ -379,6 +415,55 @@ for d in uploads images img files assets wp-content/uploads backup static media;
   if curl -sk --max-time $TIMEOUT -A "$UA" "$BASE/$d/" | grep -qi "<title>Index of"; then
     bad "Listagem de diretório ABERTA em /$d/"
   fi
+done
+limpa_progresso
+
+# =============================================================================
+secao "8. Diretórios de assets e bibliotecas de terceiros"
+# =============================================================================
+# Diretórios que a própria página referencia (src/href do mesmo site), 1 e 2 níveis
+PREFIXOS=$(echo "$BODY" | grep -oiE "(src|href)=[\"'][^\"'#?]+" | sed -E "s/^(src|href)=[\"']//I" |
+  while read -r ref; do
+    case "$ref" in
+      "$BASE"/*) ref="/${ref#"$BASE"/}" ;;
+      http://*|https://*|//*|data:*|javascript:*|mailto:*) continue ;;
+      /*) ;;
+      *) ref="/$ref" ;;
+    esac
+    [[ "$ref" == *..* ]] && continue
+    echo "$ref" | awk -F/ 'NF>=3 {print $2"/"} NF>=4 {print $2"/"$3"/"}'
+  done | sort -u | head -"$MAX_PREFIXOS")
+
+if [ -n "$PREFIXOS" ]; then
+  info "Diretórios referenciados pela página: $(echo $PREFIXOS)"
+else
+  info "Nenhum diretório de assets referenciado pela página"
+fi
+
+# Controle de versão, CI e manifestos: revelam estrutura interna e versões
+MANIFESTOS=".git/HEAD .git/config .env .gitignore .gitlab-ci.yml composer.json composer.lock
+  package.json Dockerfile README.md CHANGELOG.md"
+# Scripts de bibliotecas de terceiros que não deveriam executar em produção
+# (upload anônimo, gerenciadores de arquivo, demos e exemplos)
+TERCEIROS="server/php/index.php jquery_file_upload/server/php/index.php
+  js/forms/jquery_file_upload/server/php/index.php
+  file-manager/browse.php file-manager/upload.php kcfinder/browse.php kcfinder/upload.php
+  filemanager/dialog.php elfinder/php/connector.minimal.php
+  ckeditor/samples/ ckeditor/samples/old/sample_posteddata.php samples/old/sample_posteddata.php
+  jqwidgets/demos/php/login.php jquery/jqwidgets/demos/php/login.php
+  lib/datatables/server_side.php datatables/server_side.php media/unit_testing/controller.php
+  phpinfo.php info.php test.php"
+
+for pre in "" $PREFIXOS; do
+  # cada diretório pode ter um 404 diferente (ex.: Apache x aplicação)
+  REF_OUTROS=$(linha_base "$pre" "")
+  REF_PHP=$(linha_base "$pre" ".php")
+  if [ -n "$pre" ]; then
+    for m in $MANIFESTOS; do
+      case "$m" in .git/*|.env) testa "$pre$m" alto;; *) testa "$pre$m" medio;; esac
+    done
+  fi
+  for t in $TERCEIROS; do testa "$pre$t" alto; done
 done
 
 limpa_progresso
